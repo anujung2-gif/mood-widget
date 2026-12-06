@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Calendar</title>
+<style>
+  :root{
+    --bg:#fff; --ink:#37352F; --sub:rgba(55,53,47,.6); --faint:rgba(55,53,47,.35);
+    --line:rgb(233,233,231); --hover:rgba(55,53,47,.06); --weekend:rgb(251,251,250);
+    --today:rgb(235,87,87); --card:#fff; --cardline:rgba(55,53,47,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color-scheme:light}
+  body{
+    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif;
+    color:var(--ink);font-size:12px;line-height:1.4;
+  }
+  .head{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 2px}
+  .title{font-size:13px;font-weight:600}
+  .nav{display:flex;align-items:center;gap:2px}
+  .btn{font:inherit;font-size:12px;color:var(--sub);background:transparent;border:0;border-radius:4px;
+    height:22px;padding:0 5px;cursor:pointer;display:inline-flex;align-items:center}
+  .btn:hover{background:var(--hover)}
+  .btn svg{width:12px;height:12px;fill:currentColor}
+  .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:20px;align-items:center}
+  .dow div{text-align:center;font-size:11px;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cell,84px));
+    border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 4px 4px;
+    display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;color:var(--ink)}
+  .cell.we{background:var(--weekend)}
+  .cell.out{color:var(--faint)}
+  .num{align-self:flex-end;font-size:11.5px;height:18px;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cell.today .num{background:var(--today);color:#fff;border-radius:9px;min-width:18px;text-align:center;padding:0 4px;font-weight:600}
+  .ev{display:flex;align-items:flex-start;gap:4px;background:var(--card);border:1px solid var(--cardline);border-radius:4px;
+    padding:2px 4px;font-size:10.5px;line-height:1.3;font-weight:500;color:var(--ink);text-decoration:none;
+    box-shadow:0 1px 2px rgba(15,15,15,.04);word-break:keep-all;overflow-wrap:anywhere}
+  .ev:hover{background:var(--hover)}
+  .ev .d{width:7px;height:7px;border-radius:50%;flex:none;margin-top:3px;background:var(--c,#D3D1CB)}
+  .cell.out .ev{opacity:.55}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="title" id="title"></div>
+    <div class="nav">
+      <button class="btn" id="prev" aria-label="이전 달"><svg viewBox="0 0 16 16"><path d="M10.6 2.4 5 8l5.6 5.6 1-1L7 8l4.6-4.6z"/></svg></button>
+      <button class="btn" id="today">오늘</button>
+      <button class="btn" id="next" aria-label="다음 달"><svg viewBox="0 0 16 16"><path d="M5.4 2.4 11 8l-5.6 5.6-1-1L9 8 4.4 3.4z"/></svg></button>
+    </div>
+  </div>
+  <div class="dow"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
+  <div class="grid" id="grid"></div>
+
+<script>
+// 노션 캘린더(월요일 시작) 모양, 항상 6줄 고정, 라이트 모드 전용.
+// 칸 높이: 주소 뒤 ?h=100 처럼 지정(기본 84px).
+// 일기 표시: 같은 폴더의 data.json이 있으면 읽어서 칸에 카드로 띄움.
+//   형식: [{"date":"2026-12-01","title":"노량진 회식","mood":"pink","url":"https://..."}]
+const h = parseInt(new URLSearchParams(location.search).get("h"), 10);
+if (h >= 24 && h <= 240) document.documentElement.style.setProperty("--cell", h + "px");
+
+const MOOD = {yellow:"#E9B949",orange:"#E9832F",green:"#5B9C74",pink:"#D46FA0",red:"#DF5A52",
+  purple:"#9A72BF",blue:"#4D93C0",gray:"#9B9A97",brown:"#A9775E",plain:"#D3D1CB"};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+let events = {};
+const now = new Date();
+let y = now.getFullYear(), m = now.getMonth();
+
+function render(){
+  document.getElementById("title").textContent = `${y}년 ${m + 1}월`;
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const t = new Date(); t.setHours(0,0,0,0);
+  let html = "";
+  for (let i = 0; i < 42; i++){
+    const d = new Date(y, m, 1 - offset + i);
+    const cls = ["cell"];
+    if (d.getMonth() !== m) cls.push("out");
+    if (i % 7 >= 5) cls.push("we");
+    if (d.getTime() === t.getTime()) cls.push("today");
+    const label = d.getDate() === 1 ? `${d.getMonth() + 1}월 1일` : d.getDate();
+    const evs = (events[key(d)] || []).map(e => {
+      const tag = e.url ? "a" : "div";
+      const href = e.url ? ` href="${esc(e.url)}" target="_blank" rel="noopener"` : "";
+      return `<${tag} class="ev"${href} style="--c:${MOOD[e.mood] || MOOD.plain}"><span class="d"></span><span>${esc(e.title)}</span></${tag}>`;
+    }).join("");
+    html += `<div class="${cls.join(" ")}"><span class="num">${label}</span>${evs}</div>`;
+  }
+  document.getElementById("grid").innerHTML = html;
+}
+document.getElementById("prev").onclick = () => { if (--m < 0){ m = 11; y--; } render(); };
+document.getElementById("next").onclick = () => { if (++m > 11){ m = 0; y++; } render(); };
+document.getElementById("today").onclick = () => { y = now.getFullYear(); m = now.getMonth(); render(); };
+render();
+
+fetch("data.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).then(list => {
+  events = {};
+  (list || []).forEach(e => { if (e && e.date) (events[e.date] = events[e.date] || []).push(e); });
+  render();
+}).catch(() => {});
+</script>
+</body>
+</html>
