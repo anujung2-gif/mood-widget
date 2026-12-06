@@ -43,6 +43,16 @@
     border-radius:3px}
   a.ev:hover{background:var(--hover)}
   .cell.out .ico{opacity:.5}
+  .pick{flex:1 1 auto;min-width:0;display:none;font-size:12.5px;font-weight:500;color:var(--ink);text-decoration:none;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;padding:2px 4px;border-radius:4px}
+  .pick .d{color:var(--sub);font-weight:400;margin-right:4px}
+  body.compact .pick{display:block}
+  body.compact .ev{display:none}
+  body.compact .cell{padding:2px 3px;justify-content:center;cursor:pointer}
+  body.compact .top{justify-content:center;gap:3px;height:auto}
+  body.compact .ico{width:14px;height:14px}
+  body.compact .num{font-size:13px}
+  body.compact .cell.sel{box-shadow:inset 0 0 0 2px rgba(35,131,226,.55)}
 </style>
 </head>
 <body>
@@ -53,6 +63,7 @@
       <button class="btn" id="today">오늘</button>
       <button class="btn" id="next" aria-label="다음 달"><svg viewBox="0 0 16 16"><path d="M5.4 2.4 11 8l-5.6 5.6-1-1L9 8 4.4 3.4z"/></svg></button>
     </div>
+    <a class="pick" id="pick" target="_blank" rel="noopener"></a>
   </div>
   <div class="dow"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
   <div class="grid" id="grid"></div>
@@ -72,6 +83,26 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
 let events = {};
+let sel = null; // 좁은 화면(칸이 낮을 때)에서 탭한 날짜
+// 칸 높이가 낮으면(모바일 노션에서 임베드가 작게 보일 때) 제목을 칸에서 빼고,
+// 날짜를 탭하면 위쪽 줄에 그날 일기 제목을 보여줌.
+function fit(){
+  const c = document.querySelector(".cell");
+  if (!c) return;
+  document.body.classList.toggle("compact", c.getBoundingClientRect().height < 64);
+}
+function showPick(k){
+  const a = document.getElementById("pick");
+  const e = (events[k] || [])[0];
+  sel = k;
+  document.querySelectorAll(".cell.sel").forEach(x => x.classList.remove("sel"));
+  const cell = document.querySelector(`.cell[data-k="${k}"]`);
+  if (cell) cell.classList.add("sel");
+  if (!e){ a.innerHTML = ""; a.removeAttribute("href"); return; }
+  const [, mm, dd] = k.split("-");
+  a.innerHTML = `<span class="d">${+mm}/${+dd}</span>${esc(e.title)}`;
+  if (e.url) a.href = e.url; else a.removeAttribute("href");
+}
 const now = new Date();
 let y = now.getFullYear(), m = now.getMonth();
 
@@ -92,10 +123,22 @@ function render(){
     const titles = list.map(e => e.url
       ? `<a class="ev" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`
       : `<div class="ev">${esc(e.title)}</div>`).join("");
-    html += `<div class="${cls.join(" ")}"><div class="top">${icos}<span class="num">${label}</span></div>${titles}</div>`;
+    html += `<div class="${cls.join(" ")}" data-k="${key(d)}"><div class="top">${icos}<span class="num">${label}</span></div>${titles}</div>`;
   }
   document.getElementById("grid").innerHTML = html;
+  fit();
+  if (!sel || !sel.startsWith(`${y}-${String(m+1).padStart(2,"0")}`)){
+    const ks = Object.keys(events).filter(k => k.startsWith(`${y}-${String(m+1).padStart(2,"0")}`)).sort();
+    sel = ks.length ? ks[ks.length - 1] : null;
+  }
+  if (sel) showPick(sel); else showPick("");
 }
+document.getElementById("grid").addEventListener("click", ev => {
+  if (!document.body.classList.contains("compact")) return;
+  const c = ev.target.closest(".cell");
+  if (c) showPick(c.dataset.k);
+});
+window.addEventListener("resize", fit);
 document.getElementById("prev").onclick = () => { if (--m < 0){ m = 11; y--; } render(); };
 document.getElementById("next").onclick = () => { if (++m > 11){ m = 0; y++; } render(); };
 document.getElementById("today").onclick = () => { y = now.getFullYear(); m = now.getMonth(); render(); };
