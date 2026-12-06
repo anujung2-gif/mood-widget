@@ -84,7 +84,7 @@ function render(){
     if (d.getMonth() !== m) cls.push("out");
     if (i % 7 >= 5) cls.push("we");
     if (d.getTime() === t.getTime()) cls.push("today");
-    const label = d.getDate() === 1 ? `${d.getMonth() + 1}월 1일` : d.getDate();
+    const label = d.getDate();
     const list = events[key(d)] || [];
     const icos = list.map(e => `<img class="ico" src="${icon(e.mood)}" alt="">`).join("");
     const titles = list.map(e => e.url
