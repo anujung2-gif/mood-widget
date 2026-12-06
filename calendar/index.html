@@ -7,39 +7,40 @@
 <title>Calendar</title>
 <style>
   :root{
-    --bg:#fff; --ink:#37352F; --sub:rgba(55,53,47,.6); --faint:rgba(55,53,47,.35);
+    --bg:#fff; --ink:rgb(55,53,47); --sub:rgba(55,53,47,.65); --faint:rgba(55,53,47,.35);
     --line:rgb(233,233,231); --hover:rgba(55,53,47,.06); --weekend:rgb(251,251,250);
-    --today:rgb(235,87,87); --card:#fff; --cardline:rgba(55,53,47,.12);
+    --today:rgb(235,87,87);
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{background:var(--bg);color-scheme:light}
   body{
-    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif;
-    color:var(--ink);font-size:12px;line-height:1.4;
+    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";
+    -webkit-font-smoothing:antialiased;color:var(--ink);font-size:14px;line-height:1.5;
   }
-  .head{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 2px}
-  .title{font-size:13px;font-weight:600}
+  .head{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 2px}
+  .title{font-size:14px;font-weight:600}
   .nav{display:flex;align-items:center;gap:2px}
-  .btn{font:inherit;font-size:12px;color:var(--sub);background:transparent;border:0;border-radius:4px;
-    height:22px;padding:0 5px;cursor:pointer;display:inline-flex;align-items:center}
+  .btn{font:inherit;font-size:14px;color:var(--sub);background:transparent;border:0;border-radius:4px;
+    height:24px;padding:0 6px;cursor:pointer;display:inline-flex;align-items:center}
   .btn:hover{background:var(--hover)}
-  .btn svg{width:12px;height:12px;fill:currentColor}
-  .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:20px;align-items:center}
-  .dow div{text-align:center;font-size:11px;color:var(--sub)}
-  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cell,84px));
+  .btn svg{width:14px;height:14px;fill:currentColor}
+  .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:24px;align-items:center}
+  .dow div{text-align:center;font-size:12px;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cell,96px));
     border-top:1px solid var(--line);border-left:1px solid var(--line)}
-  .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 4px 4px;
-    display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;color:var(--ink)}
+  .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 7px 6px;
+    display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden;color:var(--ink)}
   .cell.we{background:var(--weekend)}
   .cell.out{color:var(--faint)}
-  .num{align-self:flex-end;font-size:11.5px;height:18px;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .cell.today .num{background:var(--today);color:#fff;border-radius:9px;min-width:18px;text-align:center;padding:0 4px;font-weight:600}
-  .ev{display:flex;align-items:flex-start;gap:4px;background:var(--card);border:1px solid var(--cardline);border-radius:4px;
-    padding:2px 4px;font-size:10.5px;line-height:1.3;font-weight:500;color:var(--ink);text-decoration:none;
-    box-shadow:0 1px 2px rgba(15,15,15,.04);word-break:keep-all;overflow-wrap:anywhere}
-  .ev:hover{background:var(--hover)}
-  .ev .d{width:7px;height:7px;border-radius:50%;flex:none;margin-top:3px;background:var(--c,#D3D1CB)}
-  .cell.out .ev{opacity:.55}
+  .top{display:flex;align-items:center;justify-content:flex-end;gap:4px;height:22px}
+  .ico{width:16px;height:16px;flex:none;display:block}
+  .num{font-size:14px;height:22px;line-height:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cell.today .num{background:var(--today);color:#fff;border-radius:11px;min-width:22px;text-align:center;padding:0 5px;font-weight:600}
+  .ev{display:block;font-size:12.5px;line-height:1.35;font-weight:500;color:inherit;text-decoration:none;
+    word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    border-radius:3px}
+  a.ev:hover{background:var(--hover)}
+  .cell.out .ico{opacity:.5}
 </style>
 </head>
 <body>
@@ -56,14 +57,15 @@
 
 <script>
 // 노션 캘린더(월요일 시작) 모양, 항상 6줄 고정, 라이트 모드 전용.
-// 칸 높이: 주소 뒤 ?h=100 처럼 지정(기본 84px).
+// 칸 높이: 주소 뒤 ?h=100 처럼 지정(기본 96px).
 // 일기 표시: 같은 폴더의 data.json이 있으면 읽어서 칸에 카드로 띄움.
 //   형식: [{"date":"2026-12-01","title":"노량진 회식","mood":"pink","url":"https://..."}]
 const h = parseInt(new URLSearchParams(location.search).get("h"), 10);
 if (h >= 24 && h <= 240) document.documentElement.style.setProperty("--cell", h + "px");
 
-const MOOD = {yellow:"#E9B949",orange:"#E9832F",green:"#5B9C74",pink:"#D46FA0",red:"#DF5A52",
-  purple:"#9A72BF",blue:"#4D93C0",gray:"#9B9A97",brown:"#A9775E",plain:"#D3D1CB"};
+const ICON_BASE = "https://s3-us-west-2.amazonaws.com/public.notion-static.com/";
+const ICON = {yellow:"6df8ad83-9681-4a36-b277-12c826479f5a",orange:"28fe6f9a-7338-422a-8bb2-c551e83c77e2",green:"9176e5e9-2b1c-4635-8fec-d6734ea941ce",pink:"d2f4a436-e4fc-4d9d-a26e-9d3fe4fd66ff",red:"35c2bf8a-5dc4-4c2d-84f9-18d55d7daf73",purple:"85f81340-a4bc-4778-ba05-68296621929a",blue:"47e83816-7b42-4033-92e8-610a8c68adcb",gray:"e9e905b2-892a-48ea-ac88-87cfbf600474",brown:"70672942-8473-4faa-86ff-5b691e08001b",plain:"e9960fcf-e233-4e3a-ad5c-0c00ffce372c"};
+const icon = m => ICON_BASE + (ICON[m] || ICON.plain) + "/mood_" + (ICON[m] ? m : "plain") + ".png";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
@@ -83,12 +85,12 @@ function render(){
     if (i % 7 >= 5) cls.push("we");
     if (d.getTime() === t.getTime()) cls.push("today");
     const label = d.getDate() === 1 ? `${d.getMonth() + 1}월 1일` : d.getDate();
-    const evs = (events[key(d)] || []).map(e => {
-      const tag = e.url ? "a" : "div";
-      const href = e.url ? ` href="${esc(e.url)}" target="_blank" rel="noopener"` : "";
-      return `<${tag} class="ev"${href} style="--c:${MOOD[e.mood] || MOOD.plain}"><span class="d"></span><span>${esc(e.title)}</span></${tag}>`;
-    }).join("");
-    html += `<div class="${cls.join(" ")}"><span class="num">${label}</span>${evs}</div>`;
+    const list = events[key(d)] || [];
+    const icos = list.map(e => `<img class="ico" src="${icon(e.mood)}" alt="">`).join("");
+    const titles = list.map(e => e.url
+      ? `<a class="ev" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`
+      : `<div class="ev">${esc(e.title)}</div>`).join("");
+    html += `<div class="${cls.join(" ")}"><div class="top">${icos}<span class="num">${label}</span></div>${titles}</div>`;
   }
   document.getElementById("grid").innerHTML = html;
 }
