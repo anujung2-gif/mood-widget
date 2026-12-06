@@ -12,11 +12,13 @@
     --today:rgb(235,87,87);
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{background:var(--bg);color-scheme:light}
+  html,body{background:var(--bg);color-scheme:light;height:100%}
   body{
     font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";
     -webkit-font-smoothing:antialiased;color:var(--ink);font-size:14px;line-height:1.5;
+    display:flex;flex-direction:column;min-height:0;
   }
+  .head,.dow{flex:none}
   .head{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:36px;padding:0 2px}
   .title{font-size:14px;font-weight:600}
   .nav{display:flex;align-items:center;gap:2px}
@@ -26,7 +28,7 @@
   .btn svg{width:14px;height:14px;fill:currentColor}
   .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:24px;align-items:center}
   .dow div{text-align:center;font-size:12px;color:var(--sub)}
-  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cell,96px));
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cell,minmax(0,1fr)));flex:1 1 auto;min-height:0;
     border-top:1px solid var(--line);border-left:1px solid var(--line)}
   .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 7px 6px;
     display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden;color:var(--ink)}
@@ -57,11 +59,11 @@
 
 <script>
 // 노션 캘린더(월요일 시작) 모양, 항상 6줄 고정, 라이트 모드 전용.
-// 칸 높이: 주소 뒤 ?h=100 처럼 지정(기본 96px).
+// 칸 높이: 기본은 위젯 높이에 맞춰 6줄이 자동으로 꽉 차게. ?h=100 처럼 지정하면 고정 높이.
 // 일기 표시: 같은 폴더의 data.json이 있으면 읽어서 칸에 카드로 띄움.
 //   형식: [{"date":"2026-12-01","title":"노량진 회식","mood":"pink","url":"https://..."}]
 const h = parseInt(new URLSearchParams(location.search).get("h"), 10);
-if (h >= 24 && h <= 240) document.documentElement.style.setProperty("--cell", h + "px");
+if (h >= 24 && h <= 240) { document.documentElement.style.setProperty("--cell", h + "px"); document.body.style.height = "auto"; }
 
 const ICON_BASE = "https://s3-us-west-2.amazonaws.com/public.notion-static.com/";
 const ICON = {yellow:"6df8ad83-9681-4a36-b277-12c826479f5a",orange:"28fe6f9a-7338-422a-8bb2-c551e83c77e2",green:"9176e5e9-2b1c-4635-8fec-d6734ea941ce",pink:"d2f4a436-e4fc-4d9d-a26e-9d3fe4fd66ff",red:"35c2bf8a-5dc4-4c2d-84f9-18d55d7daf73",purple:"85f81340-a4bc-4778-ba05-68296621929a",blue:"47e83816-7b42-4033-92e8-610a8c68adcb",gray:"e9e905b2-892a-48ea-ac88-87cfbf600474",brown:"70672942-8473-4faa-86ff-5b691e08001b",plain:"e9960fcf-e233-4e3a-ad5c-0c00ffce372c"};
